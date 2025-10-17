@@ -32,6 +32,10 @@ app.get('/health', (req, res) => {
 
 // Sample API endpoints (matching production)
 app.get('/api/users', (req, res) => {
+  console.log('[MIRRORED TRAFFIC] GET /api/users - Fetching all users');
+  console.log('Query params:', req.query);
+  console.log(' Sending response with 2 users');
+  
   res.json({
     server: 'test/mirror',
     data: [
