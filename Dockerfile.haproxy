@@ -1,0 +1,45 @@
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install dependencies
+RUN apt-get update && apt-get install -y \
+    autoconf \
+    automake \
+    build-essential \
+    git \
+    libcurl4-openssl-dev \
+    libev-dev \
+    libpthread-stubs0-dev \
+    pkg-config \
+    haproxy \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Clone and build spoa-mirror
+WORKDIR /tmp
+RUN git clone https://github.com/haproxytech/spoa-mirror.git && \
+    cd spoa-mirror && \
+    ./scripts/bootstrap && \
+    ./configure && \
+    make all && \
+    cp ./src/spoa-mirror /usr/local/bin/ && \
+    chmod +x /usr/local/bin/spoa-mirror && \
+    cd / && rm -rf /tmp/spoa-mirror
+
+# Create directories for HAProxy configs
+RUN mkdir -p /usr/local/etc/haproxy
+
+# Copy HAProxy configuration files
+COPY haproxy/haproxy.cfg /usr/local/etc/haproxy/haproxy.cfg
+COPY haproxy/mirror.conf /usr/local/etc/haproxy/mirror.conf
+COPY haproxy/mirror-agent.cfg /usr/local/etc/haproxy/mirror-agent.cfg
+
+# Copy startup script
+COPY scripts/start-haproxy.sh /start-haproxy.sh
+RUN chmod +x /start-haproxy.sh
+
+EXPOSE 80 8404 12345
+
+CMD ["/start-haproxy.sh"]
+

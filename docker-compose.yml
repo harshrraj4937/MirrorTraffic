@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # Production API Server
+  production-server:
+    build:
+      context: ./production-server
+      dockerfile: Dockerfile
+    container_name: production-server
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - NODE_ENV=production
+    networks:
+      - mirror-network
+    restart: unless-stopped
+
+  # Test/Mirror API Server
+  test-server:
+    build:
+      context: ./test-server
+      dockerfile: Dockerfile
+    container_name: test-server
+    ports:
+      - "8081:8081"
+    environment:
+      - PORT=8081
+      - NODE_ENV=test
+    networks:
+      - mirror-network
+    restart: unless-stopped
+
+  # HAProxy with traffic mirroring
+  haproxy:
+    build:
+      context: .
+      dockerfile: Dockerfile.haproxy
+    container_name: haproxy
+    ports:
+      - "80:80"       # Main frontend
+      - "8404:8404"   # Stats page
+    depends_on:
+      - production-server
+      - test-server
+    networks:
+      - mirror-network
+    restart: unless-stopped
+
+networks:
+  mirror-network:
+    driver: bridge
+
